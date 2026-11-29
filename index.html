@@ -1,0 +1,1482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Levain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout: the bench (loaf, tally, news ticker, stats) on the left; price list, mother dough and badges stacked on the right. One column on phones. */
+:root {
+  --bg: #edf0f1;
+  --surface: #f8fafa;
+  --fg: #1b2328;
+  --muted: #5b6770;
+  --line: #d3dade;
+  --accent: #a9560f;
+  --accent-fg: #ffffff;
+  --crust: #b9772e;
+  --crust-hi: #d49a52;
+  --crumb: #f1dfb6;
+  --flour: #ffffff;
+  --shadow: rgba(27, 35, 40, 0.16);
+  --good: #2f7d4f;
+  --gold: #e0a912;
+  --gold-hi: #fbe38a;
+  --gold-line: #9a6b00;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171a;
+    --surface: #1b2226;
+    --fg: #e8edef;
+    --muted: #98a5ad;
+    --line: #2b353b;
+    --accent: #e9a049;
+    --accent-fg: #1a1206;
+    --crust: #c98838;
+    --crust-hi: #e0a85c;
+    --crumb: #f4e3bc;
+    --flour: #f7f3ea;
+    --shadow: rgba(0, 0, 0, 0.45);
+    --good: #6cc48f;
+    --gold: #f2c14e;
+    --gold-hi: #fff1b8;
+    --gold-line: #b88410;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171a;
+  --surface: #1b2226;
+  --fg: #e8edef;
+  --muted: #98a5ad;
+  --line: #2b353b;
+  --accent: #e9a049;
+  --accent-fg: #1a1206;
+  --crust: #c98838;
+  --crust-hi: #e0a85c;
+  --crumb: #f4e3bc;
+  --flour: #f7f3ea;
+  --shadow: rgba(0, 0, 0, 0.45);
+  --good: #6cc48f;
+  --gold: #f2c14e;
+  --gold-hi: #fff1b8;
+  --gold-line: #b88410;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+@media (min-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: start; }
+  .top { grid-column: 1 / -1; }
+  .bench { position: sticky; top: 24px; }
+}
+
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 2rem; letter-spacing: -0.02em; margin: 0; }
+.rank { margin: 0; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.bench { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tally { display: flex; flex-direction: column; gap: 2px; }
+.count { font-family: var(--font-mono); font-weight: 500; font-size: clamp(2.6rem, 9vw, 4rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.unit { color: var(--muted); }
+.rate { font-family: var(--font-mono); font-size: 0.9rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.frenzy { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--gold-line); border-radius: 8px; background: var(--surface); }
+.frenzy span { font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; }
+
+.away { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.9rem; }
+.ticker { margin: 0; min-height: 2.9em; color: var(--muted); font-size: 0.88rem; font-style: italic; transition: opacity 0.4s; }
+.ticker.out { opacity: 0; }
+
+.stage { position: relative; display: grid; place-items: center; padding: 8px 0; user-select: none; -webkit-user-select: none; }
+.loaf { background: none; border: 0; padding: 0; cursor: pointer; width: min(100%, 300px); border-radius: 50%; transition: transform 0.08s ease-out, filter 0.3s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.loaf:hover { transform: scale(1.02); }
+.loaf:active { transform: scale(0.95); }
+.loaf:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+.loaf svg { display: block; width: 100%; height: auto; }
+.stage.hot .loaf { filter: drop-shadow(0 0 16px var(--gold)); }
+.pop { position: absolute; pointer-events: none; font-family: var(--font-mono); font-weight: 500; font-size: 1.2rem; color: var(--accent); transform: translate(-50%, -50%); animation: rise 0.9s ease-out forwards; }
+@keyframes rise { to { transform: translate(-50%, -140px); opacity: 0; } }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.stats div { min-width: 0; }
+.stats dt { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.stats dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 460px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.side { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; margin: 0; }
+.sub { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+
+.qty { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.qty button { background: var(--surface); color: var(--fg); border: 0; padding: 6px 12px; font: inherit; font-family: var(--font-mono); font-size: 0.85rem; cursor: pointer; }
+.qty button + button { border-left: 1px solid var(--line); }
+.qty button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.qty button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px;
+  width: 100%; text-align: left; padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  color: inherit; font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.item:hover:not(:disabled) { border-color: var(--accent); }
+.item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.item:disabled { cursor: not-allowed; }
+.item:disabled .name, .item:disabled .cost { color: var(--muted); }
+.name { font-family: var(--font-display); font-weight: 700; font-size: 1.02rem; }
+.own { font-family: var(--font-mono); font-size: 0.9rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.desc { color: var(--muted); font-size: 0.85rem; }
+.cost { font-family: var(--font-mono); font-size: 0.9rem; color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.card .big { font-family: var(--font-mono); font-size: 1.1rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+.btn { align-self: flex-start; background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 8px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.btn:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.badge { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); min-width: 0; }
+.badge b { display: block; font-family: var(--font-display); font-size: 0.95rem; }
+.badge span { font-size: 0.8rem; }
+.badge.got { border: 1px solid var(--accent); background: var(--surface); color: var(--fg); }
+.badge.got b::after { content: ' \2713'; color: var(--good); }
+
+.foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding-top: 8px; }
+.reset { background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.reset:hover { color: var(--fg); border-color: var(--muted); }
+.reset:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.golden { position: fixed; z-index: 20; width: 68px; padding: 0; border: 0; background: none; cursor: pointer; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0 10px var(--gold)); transition: opacity 0.6s; touch-action: manipulation; }
+.golden svg { display: block; width: 100%; height: auto; }
+.golden.fade { opacity: 0; }
+.golden:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+
+.toasts { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.toast { max-width: 420px; padding: 10px 14px; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 0.9rem; box-shadow: 0 6px 20px var(--shadow); animation: toast-in 0.25s ease-out; }
+.toast.out { opacity: 0; transition: opacity 0.4s; }
+@keyframes toast-in { from { transform: translateY(10px); opacity: 0; } }
+
+.news { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.news[hidden] { display: none; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.chip { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--accent); color: var(--accent-fg); }
+.chip.event { background: var(--good); color: var(--bg); }
+.chip.message { background: var(--fg); color: var(--bg); }
+.chip.warning { background: var(--gold); color: #1d1a0e; }
+.chip.abuse { background: var(--gold); color: #1d1a0e; animation: pulse 1.2s ease-in-out infinite; }
+.note.abuse { border-color: var(--gold-line); }
+.note.abuse .msg { font-weight: 700; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+.note .msg { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.note .when { color: var(--muted); font-size: 0.8rem; }
+.note .dismiss { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; padding: 2px; }
+.note .dismiss:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.a-ann { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.a-ann .t { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.82rem; }
+.a-ann .m { color: var(--muted); font-size: 0.75rem; }
+.stage.giant .loaf { width: min(100%, 440px); }
+.loaf.spin svg { animation: spin 0.9s ease-in-out; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.disco .wrap { animation: disco 6s linear infinite; }
+@keyframes disco { to { filter: hue-rotate(360deg); } }
+
+.admin {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 40;
+  width: min(440px, 100vw); overflow-y: auto;
+  background: var(--surface); border-left: 1px solid var(--line); box-shadow: -10px 0 30px var(--shadow);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: 14px; padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.a-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+.admin details { border-bottom: 1px solid var(--line); }
+.admin summary { padding: 12px 0; cursor: pointer; font-family: var(--font-display); font-weight: 700; }
+.admin summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.a-body { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; }
+.a-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.a-lab { flex: 1 1 100px; min-width: 0; font-size: 0.85rem; }
+.a-note { margin: 0; color: var(--muted); font-size: 0.8rem; }
+.a-btn { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+.a-btn:hover { border-color: var(--accent); }
+.a-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.a-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.a-in { flex: 1 1 120px; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-family: var(--font-mono); font-size: 0.82rem; }
+.a-in.a-sm { flex: 0 1 90px; }
+.a-in:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+textarea.a-in { width: 100%; flex: none; resize: vertical; }
+.a-debug { margin: 16px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-family: var(--font-mono); font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .loaf, .ticker { transition: none; }
+  .pop, .golden, .toast, .loaf.spin svg, .disco .wrap, .chip.abuse { animation: none; }
+}
+</style>
+
+<main class="wrap">
+  <header class="top">
+    <h1>Levain</h1>
+    <p class="rank" id="rank">Home baker</p>
+  </header>
+
+  <section class="news" id="news" hidden aria-label="Announcements"></section>
+
+  <section class="bench" aria-label="Bench">
+    <div class="tally">
+      <div class="count" id="count">0</div>
+      <div class="unit">loaves baked</div>
+      <div class="rate" id="rate">0.0 loaves / sec</div>
+    </div>
+
+    <div class="frenzy" id="frenzy" hidden>
+      <span id="fz-text"></span>
+      <div class="bar"><i id="fz-bar"></i></div>
+    </div>
+
+    <p class="away" id="away" hidden></p>
+
+    <div class="stage" id="stage">
+      <button class="loaf" id="loaf" type="button" aria-label="Bake a loaf">
+        <svg viewBox="0 0 260 200" aria-hidden="true">
+          <ellipse cx="130" cy="176" rx="104" ry="14" fill="var(--shadow)"/>
+          <path d="M24 118 C24 58 78 22 130 22 C182 22 236 58 236 118 C236 156 190 178 130 178 C70 178 24 156 24 118 Z" fill="var(--crust)"/>
+          <path d="M44 112 C46 70 86 42 130 42 C150 42 170 48 186 58 C150 52 96 58 70 92 C58 106 52 124 52 140 C46 132 43 122 44 112 Z" fill="var(--crust-hi)"/>
+          <g fill="none" stroke="var(--crumb)" stroke-width="7" stroke-linecap="round">
+            <path d="M92 62 C104 84 108 112 100 140"/>
+            <path d="M130 54 C140 82 142 116 134 150"/>
+            <path d="M168 62 C176 86 176 112 168 138"/>
+          </g>
+          <g fill="var(--flour)" opacity="0.55">
+            <circle cx="70" cy="76" r="2.2"/><circle cx="110" cy="40" r="1.8"/><circle cx="154" cy="38" r="2.4"/>
+            <circle cx="198" cy="82" r="2"/><circle cx="212" cy="116" r="1.8"/><circle cx="56" cy="128" r="2"/>
+            <circle cx="150" cy="160" r="2.2"/><circle cx="96" cy="158" r="1.8"/><circle cx="184" cy="146" r="2"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+
+    <p class="ticker" id="ticker" aria-hidden="true"></p>
+
+    <dl class="stats">
+      <div><dt>Per click</dt><dd id="s-click">1</dd></div>
+      <div><dt>Bonus</dt><dd id="s-mult">×1.00</dd></div>
+      <div><dt>Clicks</dt><dd id="s-clicks">0</dd></div>
+      <div><dt>All time</dt><dd id="s-total">0</dd></div>
+    </dl>
+  </section>
+
+  <div class="side">
+    <section aria-label="Price list">
+      <div class="head">
+        <h2>Price list</h2>
+        <div class="qty" role="group" aria-label="Buy amount">
+          <button type="button" data-q="1" aria-pressed="true">×1</button>
+          <button type="button" data-q="10" aria-pressed="false">×10</button>
+          <button type="button" data-q="max" aria-pressed="false">Max</button>
+        </div>
+      </div>
+      <ul class="list" id="shop"></ul>
+    </section>
+
+    <section class="card" aria-label="Mother dough">
+      <h2>Mother dough</h2>
+      <p>Sell the bakery and start fresh with a bit of your old starter. Every starter adds 10% to everything you bake, for good.</p>
+      <div class="big" id="mother-stat">0 starters · +0%</div>
+      <button class="btn" id="mother-btn" type="button" disabled>Bake 500K loaves in one run</button>
+    </section>
+
+    <section aria-label="Badges">
+      <div class="head">
+        <h2>Badges</h2>
+        <span class="rank" id="badge-count">0 of 0</span>
+      </div>
+      <p class="sub">Each badge adds 2% to everything you bake.</p>
+      <ul class="badges" id="badges"></ul>
+    </section>
+  </div>
+
+  <div class="foot">
+    <button class="reset" id="reset" type="button">Start over</button>
+  </div>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<aside class="admin" id="admin" hidden aria-label="Admin panel">
+  <div class="a-head">
+    <h2>Admin</h2>
+    <button type="button" class="a-btn" id="a-close">Close</button>
+  </div>
+  <div id="a-sections"></div>
+  <pre class="a-debug" id="a-debug"></pre>
+</aside>
+
+<script>
+(function () {
+  var SAVE_KEY = 'levain-save-v1';
+  var MAX_AWAY = 8 * 3600;
+  var MILESTONES = [10, 25, 50, 100, 200];
+
+  var GENS = [
+    { id: 'apprentice', name: 'Apprentice',    desc: 'Shapes loaves while you rest',      base: 15,      lps: 0.5 },
+    { id: 'oven',       name: 'Brick oven',    desc: 'Eight loaves per bake, all day',    base: 100,     lps: 4 },
+    { id: 'bakery',     name: 'Corner bakery', desc: 'A queue out the door by 7 a.m.',    base: 1100,    lps: 20 },
+    { id: 'mill',       name: 'Stone mill',    desc: 'Grinds your own flour',             base: 12000,   lps: 110 },
+    { id: 'vans',       name: 'Delivery vans', desc: 'Fresh bread to every cafe in town', base: 130000,  lps: 600 },
+    { id: 'silo',       name: 'Grain silo',    desc: 'The whole harvest, on contract',    base: 1400000, lps: 3500 }
+  ];
+
+  var RANKS = [
+    [0, 'Home baker'], [100, 'Market stall'], [1e3, 'Neighborhood bakery'], [1e4, 'Regional bakery'],
+    [1e5, 'Boulangerie'], [1e6, 'Grain empire'], [1e7, 'Wheat tycoon'], [1e9, 'Staff of life']
+  ];
+
+  var LINES = [
+    function () { return 'A regular asks for "the usual." You have never met them.'; },
+    function () { return 'Your starter has been fed. It has named itself Gerald.'; },
+    function () { return 'Hydration is at ' + (70 + Math.floor(Math.random() * 15)) + '%. The dough is unbothered.'; },
+    function () { return 'A food blogger praises your crumb structure at length.'; },
+    function () { return S.clicks > 100 ? 'Your wrists would like a word.' : 'Click the loaf. It enjoys it.'; },
+    function () { return lps() > 0 ? 'Your bakers have shaped ' + fmt(S.lifetime) + ' loaves so far. Union meeting at noon.' : 'Hire an apprentice and bake while you rest.'; },
+    function () { return 'The oven timer goes off. Nobody remembers setting it.'; },
+    function () { return 'Someone asks if the bread is gluten-free. Your apprentice laughs for a full minute.'; },
+    function () { return 'Scoring pattern of the day: three diagonal slashes. Bold.'; },
+    function () { return 'A pigeon watches the cooling rack with open ambition.'; },
+    function () { return 'Flour is on the ceiling. You are not sure how.'; },
+    function () { return 'Golden loaves are said to appear when the dough is truly happy.'; },
+    function () { return S.starter > 0 ? 'The mother dough bubbles quietly in the corner. It remembers everything.' : 'Rumor: a mother dough makes every future bakery better.'; }
+  ];
+
+  var ACH = [
+    { id: 'first',      name: 'First loaf',     desc: 'Bake your first loaf',               t: function () { return S.lifetime >= 1; } },
+    { id: 'clicks100',  name: 'Warm hands',     desc: 'Click 100 times',                    t: function () { return S.clicks >= 100; } },
+    { id: 'clicks1000', name: 'Sore wrists',    desc: 'Click 1,000 times',                  t: function () { return S.clicks >= 1000; } },
+    { id: 'b1k',        name: 'Market day',     desc: 'Bake 1,000 loaves',                  t: function () { return S.lifetime >= 1e3; } },
+    { id: 'b100k',      name: 'Town favorite',  desc: 'Bake 100,000 loaves',                t: function () { return S.lifetime >= 1e5; } },
+    { id: 'b10m',       name: 'Bread baron',    desc: 'Bake 10 million loaves',             t: function () { return S.lifetime >= 1e7; } },
+    { id: 'staff',      name: 'Staff meeting',  desc: 'Employ 10 apprentices',              t: function () { return owned('apprentice') >= 10; } },
+    { id: 'full',       name: 'Full house',     desc: 'Own one of every helper',            t: function () { return GENS.every(function (g) { return owned(g.id) >= 1; }); } },
+    { id: 'line',       name: 'Assembly line',  desc: 'Reach 100 loaves per second',        t: function () { return lpsBase() * baseMult() >= 100; } },
+    { id: 'flour10',    name: 'Bread nerd',     desc: 'Buy 10 flour upgrades',              t: function () { return S.flour >= 10; } },
+    { id: 'gold1',      name: 'Golden touch',   desc: 'Catch a golden loaf',                t: function () { return S.golden >= 1; } },
+    { id: 'gold10',     name: 'Gold rush',      desc: 'Catch 10 golden loaves',             t: function () { return S.golden >= 10; } },
+    { id: 'mother',     name: 'Mother dough',   desc: 'Feed the mother dough once',         t: function () { return S.runs >= 1; } }
+  ];
+
+  function admDefaults() {
+    return { speed: 1, clickMult: 1, auto: 0, goldenEvery: 0, free: false, frenzyLock: false, noOffline: false, noAutoBadges: false, name: '', theme: '', hideTicker: false, giant: false, disco: false };
+  }
+
+  function fresh() {
+    return { loaves: 0, total: 0, lifetime: 0, clicks: 0, flour: 0, own: {}, ach: {}, starter: 0, runs: 0, golden: 0, adm: admDefaults(), t: Date.now() };
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && typeof d.loaves === 'number') {
+          var f = fresh();
+          for (var k in f) { if (d[k] !== undefined) f[k] = d[k]; }
+          if (!f.own || typeof f.own !== 'object') f.own = {};
+          if (!f.ach || typeof f.ach !== 'object') f.ach = {};
+          if (f.lifetime < f.total) f.lifetime = f.total;
+          f.adm = Object.assign(admDefaults(), d.adm || {});
+          return f;
+        }
+      }
+    } catch (e) {}
+    return fresh();
+  }
+
+  function save() {
+    try { S.t = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  var S = load();
+  var frenzyUntil = 0;
+  var buyMode = '1';
+  // Effects from live admin abuse events; recomputed from the shared announcements.
+  var glob = { speed: 1, click: 1, free: false, frenzy: false, disco: false, giant: false };
+
+  function owned(id) { return S.own[id] || 0; }
+  function achCount() { return Object.keys(S.ach).length; }
+  function baseMult() { return 1 + 0.1 * S.starter + 0.02 * achCount(); }
+  function frenzyMult() { return (glob.frenzy || Date.now() < frenzyUntil) ? 7 : 1; }
+  function mult() { return baseMult() * frenzyMult(); }
+  function genMult(g) {
+    var n = owned(g.id), m = 1;
+    for (var i = 0; i < MILESTONES.length; i++) { if (n >= MILESTONES[i]) m *= 2; }
+    return m;
+  }
+  function nextMilestone(g) {
+    var n = owned(g.id);
+    for (var i = 0; i < MILESTONES.length; i++) { if (n < MILESTONES[i]) return MILESTONES[i]; }
+    return 0;
+  }
+  function lpsBase() { var r = 0; for (var i = 0; i < GENS.length; i++) r += GENS[i].lps * owned(GENS[i].id) * genMult(GENS[i]); return r; }
+  function lps() { return lpsBase() * mult() * S.adm.speed * glob.speed; }
+  function perClick() { return (1 + S.flour) * mult() * S.adm.clickMult * glob.click; }
+  function potential() { return Math.floor(Math.sqrt(S.total / 500000)); }
+
+  // Cost of buying n more of something whose price grows by `ratio` each time.
+  function costN(base, ratio, have, n) {
+    return Math.ceil(base * Math.pow(ratio, have) * (Math.pow(ratio, n) - 1) / (ratio - 1));
+  }
+  function maxN(base, ratio, have) {
+    var n = Math.floor(Math.log(1 + S.loaves * (ratio - 1) / (base * Math.pow(ratio, have))) / Math.log(ratio));
+    return Math.max(0, Math.min(n, 1000));
+  }
+
+  function fmt(n) {
+    if (n < 1000) return Math.floor(n).toString();
+    var u = ['K', 'M', 'B', 'T', 'Qa'], i = -1;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + u[i];
+  }
+  function fmtRate(n) { return n < 100 ? n.toFixed(1) : fmt(n); }
+  function earn(x) { S.loaves += x; S.total += x; S.lifetime += x; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elCount = $('count'), elRate = $('rate'), elRank = $('rank'), elAway = $('away');
+  var elClick = $('s-click'), elMult = $('s-mult'), elClicks = $('s-clicks'), elTotal = $('s-total');
+  var stage = $('stage'), shop = $('shop');
+
+  function toast(msg) {
+    var box = $('toasts');
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    box.appendChild(el);
+    while (box.children.length > 3) box.removeChild(box.firstChild);
+    setTimeout(function () { el.classList.add('out'); }, 3600);
+    setTimeout(function () { el.remove(); }, 4100);
+  }
+
+  // Price list: built once, numbers updated in render().
+  var items = [];
+  function addItem(o) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'item';
+    b.innerHTML = '<span class="name"></span><span class="own"></span><span class="desc"></span><span class="cost"></span>';
+    b.querySelector('.name').textContent = o.name;
+    li.appendChild(b);
+    shop.appendChild(li);
+    var it = {
+      btn: b, own: b.querySelector('.own'), cost: b.querySelector('.cost'), desc: b.querySelector('.desc'),
+      base: o.base, ratio: o.ratio, have: o.have, onBuy: o.onBuy, descFn: o.descFn
+    };
+    it.count = function () {
+      if (buyMode === 'max') return (S.adm.free || glob.free) ? 100 : Math.max(1, maxN(it.base, it.ratio, it.have()));
+      return parseInt(buyMode, 10);
+    };
+    it.price = function (n) { return (S.adm.free || glob.free) ? 0 : costN(it.base, it.ratio, it.have(), n); };
+    b.addEventListener('click', function () {
+      var n = it.count();
+      var c = it.price(n);
+      if (S.loaves >= c) { S.loaves -= c; it.onBuy(n); render(); save(); }
+    });
+    items.push(it);
+  }
+
+  addItem({
+    name: 'Better flour', base: 50, ratio: 1.6,
+    have: function () { return S.flour; },
+    onBuy: function (n) { S.flour += n; },
+    descFn: function () { return 'Stronger gluten, bigger loaves (+1 per click)'; }
+  });
+  GENS.forEach(function (g) {
+    addItem({
+      name: g.name, base: g.base, ratio: 1.15,
+      have: function () { return owned(g.id); },
+      onBuy: function (n) { S.own[g.id] = owned(g.id) + n; },
+      descFn: function () {
+        var nm = nextMilestone(g);
+        return g.desc + ' (+' + fmtRate(g.lps * genMult(g) * mult()) + '/s each' + (nm ? ', doubles at ' + nm : ', fully trained') + ')';
+      }
+    });
+  });
+
+  document.querySelectorAll('.qty button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      buyMode = b.dataset.q;
+      document.querySelectorAll('.qty button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      render();
+    });
+  });
+
+  // Badges
+  var badgeEls = {};
+  ACH.forEach(function (a) {
+    var li = document.createElement('li');
+    li.className = 'badge';
+    li.innerHTML = '<b></b><span></span>';
+    li.querySelector('b').textContent = a.name;
+    li.querySelector('span').textContent = a.desc;
+    $('badges').appendChild(li);
+    badgeEls[a.id] = li;
+  });
+
+  function checkAch(silent) {
+    if (S.adm && S.adm.noAutoBadges) return;
+    var fresh_ = [];
+    for (var i = 0; i < ACH.length; i++) {
+      var a = ACH[i];
+      if (!S.ach[a.id] && a.t()) { S.ach[a.id] = 1; fresh_.push(a); badgeEls[a.id].classList.add('got'); }
+    }
+    if (fresh_.length && !silent) {
+      if (fresh_.length > 2) toast(fresh_.length + ' new badges unlocked');
+      else fresh_.forEach(function (a) { toast('Badge: ' + a.name); });
+      save();
+    }
+  }
+
+  function render() {
+    checkAch(false);
+    elCount.textContent = fmt(Math.floor(S.loaves));
+    elRate.textContent = fmtRate(lps()) + ' loaves / sec';
+    elClick.textContent = fmtRate(perClick());
+    elMult.textContent = '×' + baseMult().toFixed(2);
+    elClicks.textContent = fmt(S.clicks);
+    elTotal.textContent = fmt(Math.floor(S.lifetime));
+    var rank = RANKS[0][1];
+    for (var i = 0; i < RANKS.length; i++) { if (S.lifetime >= RANKS[i][0]) rank = RANKS[i][1]; }
+    elRank.textContent = rank;
+
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j], n = it.count();
+      var c = it.price(n);
+      it.cost.textContent = (n > 1 ? '×' + n + ' · ' : '') + fmt(c) + ' loaves';
+      it.own.textContent = '×' + it.have();
+      it.desc.textContent = it.descFn();
+      it.btn.disabled = S.loaves < c;
+    }
+
+    var p = potential();
+    $('mother-stat').textContent = S.starter + (S.starter === 1 ? ' starter' : ' starters') + ' · +' + (S.starter * 10) + '%';
+    var mb = $('mother-btn');
+    if (mb.dataset.armed !== '1') {
+      mb.disabled = p < 1;
+      mb.textContent = p < 1 ? 'Bake 500K loaves in one run' : 'Feed the mother dough (+' + p + ')';
+    }
+
+    var done = achCount();
+    $('badge-count').textContent = done + ' of ' + ACH.length;
+
+    var left = frenzyUntil - Date.now();
+    var fz = $('frenzy');
+    if (glob.frenzy && left <= 0) {
+      fz.hidden = false;
+      $('fz-text').textContent = 'Proofing frenzy ×7 · admin event';
+      $('fz-bar').style.transform = 'scaleX(1)';
+      stage.classList.add('hot');
+    } else if (left > 0) {
+      fz.hidden = false;
+      $('fz-text').textContent = 'Proofing frenzy ×7 · ' + Math.ceil(left / 1000) + 's';
+      $('fz-bar').style.transform = 'scaleX(' + Math.max(0, left / 25000) + ')';
+      stage.classList.add('hot');
+    } else {
+      fz.hidden = true;
+      stage.classList.remove('hot');
+    }
+    if (typeof admin !== 'undefined' && admin && !admin.hidden) updateDebug();
+  }
+
+  function pop(e) {
+    var rect = stage.getBoundingClientRect();
+    var x = rect.width / 2 + (Math.random() - 0.5) * 60;
+    var y = rect.height / 2 - 20;
+    if (e && e.clientX) { x = e.clientX - rect.left; y = e.clientY - rect.top; }
+    var s = document.createElement('span');
+    s.className = 'pop';
+    s.textContent = '+' + fmtRate(perClick());
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    stage.appendChild(s);
+    setTimeout(function () { s.remove(); }, 900);
+  }
+
+  $('loaf').addEventListener('click', function (e) {
+    earn(perClick());
+    S.clicks++;
+    pop(e);
+    render();
+  });
+
+  // Golden loaves: show up now and then, click one fast for a bonus.
+  var GOLD_SVG = '<svg viewBox="0 0 260 200" aria-hidden="true"><path d="M24 118 C24 58 78 22 130 22 C182 22 236 58 236 118 C236 156 190 178 130 178 C70 178 24 156 24 118 Z" fill="var(--gold)" stroke="var(--gold-line)" stroke-width="6"/><path d="M52 104 C60 70 96 48 130 48 C146 48 160 52 172 60 C140 58 98 68 80 98 Z" fill="var(--gold-hi)"/><g fill="none" stroke="var(--gold-line)" stroke-width="8" stroke-linecap="round"><path d="M92 66 C104 88 108 114 100 138"/><path d="M130 58 C140 84 142 116 134 148"/><path d="M168 66 C176 88 176 112 168 136"/></g></svg>';
+
+  function scheduleGolden(first) {
+    var d = first ? 20000 + Math.random() * 15000 : 50000 + Math.random() * 70000;
+    setTimeout(spawnGolden, d);
+  }
+  function spawnGolden() {
+    scheduleGolden(false);
+    if (!document.hidden) makeGolden();
+  }
+  function makeGolden() {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'golden';
+    b.setAttribute('aria-label', 'Golden loaf. Click for a bonus.');
+    b.innerHTML = GOLD_SVG;
+    b.style.left = (8 + Math.random() * 70) + 'vw';
+    b.style.top = (18 + Math.random() * 55) + 'vh';
+    b.addEventListener('click', function () { claimGolden(); b.remove(); });
+    document.body.appendChild(b);
+    setTimeout(function () {
+      if (b.parentNode) { b.classList.add('fade'); setTimeout(function () { b.remove(); }, 650); }
+    }, 13000);
+  }
+  function claimGolden() {
+    S.golden++;
+    if (Math.random() < 0.55) {
+      var gain = Math.max(lps() * 600, perClick() * 100);
+      earn(gain);
+      toast('Lucky bake! +' + fmt(gain) + ' loaves');
+    } else {
+      frenzyUntil = Date.now() + 25000;
+      toast('Proofing frenzy! Everything ×7 for 25 seconds');
+    }
+    render();
+    save();
+  }
+
+  // Mother dough (prestige) and full reset both need a second click to confirm.
+  function twoStep(btn, armedText, idleText, action) {
+    var timer = null;
+    btn.addEventListener('click', function () {
+      if (btn.dataset.armed === '1') {
+        clearTimeout(timer);
+        btn.dataset.armed = '';
+        action();
+        return;
+      }
+      btn.dataset.armed = '1';
+      btn.disabled = false;
+      btn.textContent = armedText;
+      timer = setTimeout(function () {
+        btn.dataset.armed = '';
+        if (idleText) btn.textContent = idleText;
+        render();
+      }, 4000);
+    });
+  }
+
+  twoStep($('mother-btn'), 'Click again to sell the bakery', null, function () {
+    var gain = potential();
+    if (gain < 1) { render(); return; }
+    S.starter += gain;
+    S.runs++;
+    S.loaves = 0; S.total = 0; S.clicks = 0; S.flour = 0; S.own = {};
+    frenzyUntil = 0;
+    toast('+' + gain + ' starter. The bakery starts over, a little wiser.');
+    render();
+    save();
+  });
+
+  twoStep($('reset'), 'Click again to erase everything', 'Start over', function () {
+    S = fresh();
+    frenzyUntil = 0;
+    syncBadges();
+    applyAdm();
+    syncAll();
+    $('reset').textContent = 'Start over';
+    elAway.hidden = true;
+    render();
+    save();
+  });
+
+  // Ticker
+  var tickerEl = $('ticker');
+  function nextLine() {
+    tickerEl.classList.add('out');
+    setTimeout(function () {
+      tickerEl.textContent = LINES[Math.floor(Math.random() * LINES.length)]();
+      tickerEl.classList.remove('out');
+    }, 400);
+  }
+  tickerEl.textContent = LINES[3]();
+  setInterval(nextLine, 9000);
+
+  // Offline progress: bakers keep working while the page is closed, up to 8 hours.
+  checkAch(true);
+  var away = Math.min((Date.now() - S.t) / 1000, MAX_AWAY);
+  if (!S.adm.noOffline && away > 60 && lps() > 0) {
+    var made = lps() * away;
+    earn(made);
+    var mins = Math.round(away / 60);
+    var span = mins >= 60 ? (Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min') : (mins + ' min');
+    elAway.textContent = 'While you were away for ' + span + ', your bakers made ' + fmt(made) + ' loaves.';
+    elAway.hidden = false;
+  }
+
+  var last = Date.now();
+  setInterval(function () {
+    var now = Date.now();
+    var dt = Math.min((now - last) / 1000, MAX_AWAY);
+    last = now;
+    var r = lps();
+    if (r > 0 && dt > 0) earn(r * dt);
+    if (S.adm.auto > 0 && dt > 0) { earn(perClick() * S.adm.auto * dt); S.clicks += S.adm.auto * dt; }
+    if (S.adm.frenzyLock) frenzyUntil = now + 25000;
+    if (S.adm.goldenEvery > 0) {
+      autoGold += dt;
+      if (autoGold >= S.adm.goldenEvery) { autoGold = 0; makeGolden(); }
+    }
+    render();
+  }, 100);
+
+  setInterval(save, 5000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+
+  /* ---------- Admin panel ---------- */
+  var autoGold = 0;
+  var admin = $('admin');
+  var syncers = [];
+
+  function syncAll() { for (var i = 0; i < syncers.length; i++) syncers[i](); }
+  function syncBadges() { ACH.forEach(function (a) { badgeEls[a.id].classList.toggle('got', !!S.ach[a.id]); }); }
+  function cap(x) { return Math.max(0, Math.min(x, 1e300)); }
+
+  function applyAdm() {
+    var a = S.adm;
+    document.querySelector('h1').textContent = a.name || 'Levain';
+    var root = document.documentElement;
+    if (a.theme) root.setAttribute('data-theme', a.theme); else root.removeAttribute('data-theme');
+    tickerEl.hidden = !!a.hideTicker;
+    stage.classList.toggle('giant', !!(a.giant || glob.giant));
+    document.body.classList.toggle('disco', !!(a.disco || glob.disco));
+  }
+
+  function updateDebug() {
+    $('a-debug').textContent = [
+      'loaves        ' + S.loaves.toExponential(3),
+      'per second    ' + lps().toExponential(3),
+      'per click     ' + perClick().toExponential(3),
+      'bonus mult    ' + baseMult().toFixed(3),
+      'frenzy        ' + (frenzyMult() > 1 ? 'on' : 'off'),
+      'run total     ' + S.total.toExponential(3),
+      'lifetime      ' + S.lifetime.toExponential(3),
+      'prestige gain ' + potential(),
+      'badges        ' + achCount() + '/' + ACH.length,
+      'golden caught ' + S.golden,
+      'save size     ' + JSON.stringify(S).length + ' bytes'
+    ].join('\n');
+  }
+
+  function aSection(title, open) {
+    var d = document.createElement('details');
+    d.open = !!open;
+    d.innerHTML = '<summary></summary><div class="a-body"></div>';
+    d.querySelector('summary').textContent = title;
+    $('a-sections').appendChild(d);
+    return d.querySelector('.a-body');
+  }
+  function aRow(parent) { var r = document.createElement('div'); r.className = 'a-row'; parent.appendChild(r); return r; }
+  function aNote(parent, text) { var p = document.createElement('p'); p.className = 'a-note'; p.textContent = text; parent.appendChild(p); }
+  function aBtn(parent, label, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'a-btn';
+    b.textContent = label;
+    b.addEventListener('click', function () { fn(b); syncAll(); render(); save(); });
+    parent.appendChild(b);
+    return b;
+  }
+  function aInput(parent, placeholder) {
+    var i = document.createElement('input');
+    i.type = 'text';
+    i.inputMode = 'decimal';
+    i.className = 'a-in';
+    i.placeholder = placeholder;
+    i.autocomplete = 'off';
+    i.setAttribute('aria-label', placeholder);
+    parent.appendChild(i);
+    return i;
+  }
+  function num(inp) {
+    var v = Number(String(inp.value).replace(/[,_\s]/g, ''));
+    if (inp.value.trim() === '' || !isFinite(v)) { toast('Type a number first'); return null; }
+    return v;
+  }
+  function aToggle(parent, label, get, set) {
+    var b = aBtn(parent, label, function () { set(!get()); applyAdm(); });
+    syncers.push(function () { b.setAttribute('aria-pressed', get() ? 'true' : 'false'); });
+  }
+  function aChoice(parent, opts, get, set) {
+    opts.forEach(function (o) {
+      var b = aBtn(parent, o[0], function () { set(o[1]); applyAdm(); });
+      syncers.push(function () { b.setAttribute('aria-pressed', get() === o[1] ? 'true' : 'false'); });
+    });
+  }
+  function aAmount(parent, placeholder, actions) {
+    var r = aRow(parent);
+    var inp = aInput(r, placeholder);
+    actions.forEach(function (a) {
+      aBtn(r, a[0], function () { var v = num(inp); if (v !== null) a[1](v); });
+    });
+  }
+
+  (function buildAdmin() {
+    var b, r;
+
+    // Loaves
+    b = aSection('Loaves', true);
+    r = aRow(b);
+    [['+1K', 1e3], ['+1M', 1e6], ['+1B', 1e9], ['+1T', 1e12], ['+1Qa', 1e15], ['+1Qi', 1e18]].forEach(function (p) {
+      aBtn(r, p[0], function () { S.loaves = cap(S.loaves + p[1]); });
+    });
+    r = aRow(b);
+    aBtn(r, '×2', function () { S.loaves = cap(S.loaves * 2); });
+    aBtn(r, '×10', function () { S.loaves = cap(S.loaves * 10); });
+    aBtn(r, '×1000', function () { S.loaves = cap(S.loaves * 1000); });
+    aBtn(r, 'Empty the till', function () { S.loaves = 0; });
+    aAmount(b, 'Any amount, like 5e12', [
+      ['Add', function (v) { S.loaves = cap(S.loaves + v); }],
+      ['Set', function (v) { S.loaves = cap(v); }]
+    ]);
+    aNote(b, 'Totals drive ranks and the mother dough payout.');
+    aAmount(b, 'Total amount', [
+      ['Set run total', function (v) { S.total = cap(v); S.lifetime = Math.max(S.lifetime, S.total); }],
+      ['Set lifetime', function (v) { S.lifetime = cap(v); }]
+    ]);
+
+    // Helpers and flour
+    b = aSection('Helpers and flour');
+    r = aRow(b);
+    [['All +1', 1], ['All +10', 10], ['All +100', 100], ['All +1000', 1000]].forEach(function (p) {
+      aBtn(r, p[0], function () { GENS.forEach(function (g) { S.own[g.id] = Math.min(owned(g.id) + p[1], 1e9); }); });
+    });
+    aBtn(r, 'Clear all', function () { S.own = {}; S.flour = 0; });
+    var targets = [{ name: 'Better flour', get: function () { return S.flour; }, set: function (v) { S.flour = v; } }]
+      .concat(GENS.map(function (g) {
+        return { name: g.name, get: function () { return owned(g.id); }, set: function (v) { S.own[g.id] = v; } };
+      }));
+    targets.forEach(function (t) {
+      var row = aRow(b);
+      var lab = document.createElement('span');
+      lab.className = 'a-lab';
+      lab.textContent = t.name;
+      row.appendChild(lab);
+      var inp = aInput(row, 'Amount');
+      inp.classList.add('a-sm');
+      aBtn(row, 'Set', function () { var v = num(inp); if (v !== null) t.set(Math.floor(Math.min(cap(v), 1e9))); });
+      aBtn(row, '+10', function () { t.set(Math.min(t.get() + 10, 1e9)); });
+      aBtn(row, '+100', function () { t.set(Math.min(t.get() + 100, 1e9)); });
+    });
+
+    // Golden loaves and frenzy
+    b = aSection('Golden loaves and frenzy');
+    r = aRow(b);
+    aBtn(r, 'Spawn golden loaf', function () { makeGolden(); });
+    aBtn(r, 'Loaf rain (15)', function () { for (var i = 0; i < 15; i++) setTimeout(makeGolden, i * 150); });
+    aBtn(r, 'Lucky bake now', function () {
+      var gain = Math.max(lps() * 600, perClick() * 100);
+      earn(gain);
+      toast('Lucky bake! +' + fmt(gain) + ' loaves');
+    });
+    r = aRow(b);
+    aBtn(r, 'Frenzy 25 s', function () { frenzyUntil = Date.now() + 25000; });
+    aBtn(r, 'Frenzy 5 min', function () { frenzyUntil = Date.now() + 300000; });
+    aBtn(r, 'End frenzy', function () { frenzyUntil = 0; S.adm.frenzyLock = false; });
+    aToggle(r, 'Frenzy always on', function () { return S.adm.frenzyLock; }, function (v) { S.adm.frenzyLock = v; });
+    aNote(b, 'Auto-spawn a golden loaf every:');
+    r = aRow(b);
+    aChoice(r, [['Off', 0], ['5 s', 5], ['15 s', 15], ['60 s', 60]],
+      function () { return S.adm.goldenEvery; }, function (v) { S.adm.goldenEvery = v; autoGold = 0; });
+
+    // Multipliers
+    b = aSection('Multipliers and cheats');
+    aNote(b, 'Production speed');
+    r = aRow(b);
+    aChoice(r, [['×1', 1], ['×2', 2], ['×10', 10], ['×100', 100], ['×1000', 1000], ['×1M', 1e6]],
+      function () { return S.adm.speed; }, function (v) { S.adm.speed = v; });
+    aNote(b, 'Click power');
+    r = aRow(b);
+    aChoice(r, [['×1', 1], ['×10', 10], ['×100', 100], ['×1000', 1000], ['×1M', 1e6]],
+      function () { return S.adm.clickMult; }, function (v) { S.adm.clickMult = v; });
+    aNote(b, 'Auto-clicker (clicks per second)');
+    r = aRow(b);
+    aChoice(r, [['Off', 0], ['1', 1], ['10', 10], ['100', 100], ['1000', 1000]],
+      function () { return S.adm.auto; }, function (v) { S.adm.auto = v; });
+    r = aRow(b);
+    aToggle(r, 'Everything is free', function () { return S.adm.free; }, function (v) { S.adm.free = v; });
+    aBtn(r, 'God mode', function () {
+      S.adm.free = true; S.adm.speed = 1000; S.adm.clickMult = 1000; S.adm.frenzyLock = true; S.loaves = cap(Math.max(S.loaves, 1e12));
+    });
+    aBtn(r, 'Reset cheats', function () {
+      var keep = { name: S.adm.name, theme: S.adm.theme, hideTicker: S.adm.hideTicker, giant: S.adm.giant, disco: S.adm.disco };
+      S.adm = Object.assign(admDefaults(), keep);
+      frenzyUntil = 0;
+    });
+
+    // Badges
+    b = aSection('Badges');
+    r = aRow(b);
+    aBtn(r, 'Unlock all', function () { ACH.forEach(function (a) { S.ach[a.id] = 1; }); syncBadges(); });
+    aBtn(r, 'Lock all', function () { S.ach = {}; S.adm.noAutoBadges = true; syncBadges(); });
+    aToggle(r, 'Stop auto-awarding', function () { return S.adm.noAutoBadges; }, function (v) { S.adm.noAutoBadges = v; });
+    r = aRow(b);
+    ACH.forEach(function (a) {
+      var tb = aBtn(r, a.name, function () {
+        if (S.ach[a.id]) delete S.ach[a.id]; else S.ach[a.id] = 1;
+        syncBadges();
+      });
+      syncers.push(function () { tb.setAttribute('aria-pressed', S.ach[a.id] ? 'true' : 'false'); });
+    });
+
+    // Mother dough
+    b = aSection('Mother dough');
+    r = aRow(b);
+    [['+1', 1], ['+10', 10], ['+100', 100], ['+1000', 1000]].forEach(function (p) {
+      aBtn(r, p[0] + ' starter', function () { S.starter = Math.min(S.starter + p[1], 1e9); });
+    });
+    aBtn(r, 'Zero starters', function () { S.starter = 0; });
+    aAmount(b, 'Starters', [['Set starters', function (v) { S.starter = Math.floor(Math.min(cap(v), 1e9)); }]]);
+    aAmount(b, 'Runs', [['Set runs', function (v) { S.runs = Math.floor(Math.min(cap(v), 1e9)); }]]);
+    r = aRow(b);
+    aBtn(r, 'Prestige now', function () {
+      S.starter += potential();
+      S.runs++;
+      S.loaves = 0; S.total = 0; S.clicks = 0; S.flour = 0; S.own = {};
+      frenzyUntil = 0;
+      toast('Prestiged.');
+    });
+    aNote(b, 'Prestige now works even below the usual threshold.');
+
+    // Time machine
+    b = aSection('Time machine');
+    r = aRow(b);
+    [['1 min', 60], ['10 min', 600], ['1 hour', 3600], ['8 hours', 28800], ['1 day', 86400], ['1 week', 604800]].forEach(function (p) {
+      aBtn(r, '+' + p[0], function () {
+        var made = lps() * p[1];
+        earn(made);
+        toast('Skipped ' + p[0] + ': +' + fmt(made) + ' loaves');
+      });
+    });
+    r = aRow(b);
+    aToggle(r, 'No offline earnings', function () { return S.adm.noOffline; }, function (v) { S.adm.noOffline = v; });
+
+    // Stats
+    b = aSection('Stats');
+    r = aRow(b);
+    aBtn(r, '+1K clicks', function () { S.clicks += 1e3; });
+    aBtn(r, '+1M clicks', function () { S.clicks += 1e6; });
+    aBtn(r, 'Clicks to 0', function () { S.clicks = 0; });
+    r = aRow(b);
+    aBtn(r, 'Golden +10', function () { S.golden += 10; });
+    aBtn(r, 'Golden to 0', function () { S.golden = 0; });
+    aAmount(b, 'Clicks', [['Set clicks', function (v) { S.clicks = Math.floor(cap(v)); }]]);
+    aAmount(b, 'Golden loaves caught', [['Set caught', function (v) { S.golden = Math.floor(cap(v)); }]]);
+
+    // Display and fun
+    b = aSection('Display and fun');
+    aNote(b, 'Theme');
+    r = aRow(b);
+    aChoice(r, [['System', ''], ['Light', 'light'], ['Dark', 'dark']],
+      function () { return S.adm.theme; }, function (v) { S.adm.theme = v; });
+    var nameRow = aRow(b);
+    var nameIn = aInput(nameRow, 'Bakery name');
+    nameIn.inputMode = 'text';
+    aBtn(nameRow, 'Rename', function () { S.adm.name = nameIn.value.trim().slice(0, 40); applyAdm(); });
+    aBtn(nameRow, 'Default', function () { S.adm.name = ''; nameIn.value = ''; applyAdm(); });
+    r = aRow(b);
+    aToggle(r, 'Hide news ticker', function () { return S.adm.hideTicker; }, function (v) { S.adm.hideTicker = v; });
+    aToggle(r, 'Giant loaf', function () { return S.adm.giant; }, function (v) { S.adm.giant = v; });
+    aToggle(r, 'Disco', function () { return S.adm.disco; }, function (v) { S.adm.disco = v; });
+    r = aRow(b);
+    aBtn(r, 'Spin the loaf', function () {
+      var l = $('loaf');
+      l.classList.remove('spin');
+      void l.offsetWidth;
+      l.classList.add('spin');
+      setTimeout(function () { l.classList.remove('spin'); }, 1000);
+    });
+    aBtn(r, 'Next news line', function () { nextLine(); });
+    aBtn(r, 'Test toast', function () { toast('This is a test toast.'); });
+    aBtn(r, 'Clear away note', function () { elAway.hidden = true; });
+
+    // Save tools
+    b = aSection('Save tools');
+    var ta = document.createElement('textarea');
+    ta.className = 'a-in';
+    ta.rows = 5;
+    ta.setAttribute('aria-label', 'Save data');
+    ta.placeholder = 'Export fills this box. Paste a save here to import it.';
+    b.appendChild(ta);
+    r = aRow(b);
+    aBtn(r, 'Export', function () { ta.value = JSON.stringify(S); });
+    aBtn(r, 'Copy', function () {
+      ta.value = ta.value || JSON.stringify(S);
+      try {
+        navigator.clipboard.writeText(ta.value).then(function () { toast('Copied'); }, function () { ta.select(); toast('Press copy on the selected text'); });
+      } catch (e) { ta.select(); toast('Press copy on the selected text'); }
+    });
+    aBtn(r, 'Import', function () {
+      try {
+        var d = JSON.parse(ta.value);
+        if (!d || typeof d.loaves !== 'number') throw new Error('bad');
+        var f = fresh();
+        for (var k in f) { if (d[k] !== undefined) f[k] = d[k]; }
+        f.adm = Object.assign(admDefaults(), d.adm || {});
+        if (!f.own || typeof f.own !== 'object') f.own = {};
+        if (!f.ach || typeof f.ach !== 'object') f.ach = {};
+        S = f;
+        syncBadges();
+        applyAdm();
+        toast('Save imported');
+      } catch (e) { toast('That is not a valid save'); }
+    });
+    aBtn(r, 'Wipe save', function (btn) {
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Click again to wipe';
+        setTimeout(function () { btn.dataset.armed = ''; btn.textContent = 'Wipe save'; }, 4000);
+        return;
+      }
+      btn.dataset.armed = '';
+      btn.textContent = 'Wipe save';
+      S = fresh();
+      frenzyUntil = 0;
+      syncBadges();
+      applyAdm();
+      toast('Save wiped');
+    });
+  })();
+
+  /* ---------- Announcements (shared through the db capability) ---------- */
+  var annDb = null, annCanPost = false, annDocs = [];
+  var annStatusEl = null, annListEl = null, annComposer = null;
+  var KIND_LABEL = { message: 'Message', info: 'News', event: 'Event', warning: 'Heads up', abuse: 'Admin abuse' };
+
+  function lsGet(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+  var dismissed = lsGet('levain-dismissed', []);
+  var seenAnn = lsGet('levain-seen-ann', []);
+
+  function ago(ms) {
+    var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return 'just now';
+    var m = Math.round(s / 60);
+    if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (h < 48) return h + ' h ago';
+    return Math.round(h / 24) + ' days ago';
+  }
+
+  function clampN(v, lo, hi) { v = Number(v); if (!isFinite(v)) v = lo; return Math.max(lo, Math.min(hi, v)); }
+
+  function parseAnn(d) {
+    var x = d.data() || {};
+    var f = x.fx && typeof x.fx === 'object' ? x.fx : {};
+    var kind = ['message', 'info', 'event', 'warning', 'abuse'].indexOf(x.kind) > -1 ? x.kind : 'message';
+    return {
+      id: d.id,
+      title: String(x.title || '').slice(0, 60),
+      text: String(x.text || '').slice(0, 280),
+      kind: kind,
+      at: Number(x.at) || 0,
+      expires: Number(x.expires) || 0,
+      golden: !!x.golden,
+      fx: kind === 'abuse' ? {
+        speed: clampN(f.speed || 1, 1, 1000),
+        click: clampN(f.click || 1, 1, 1000),
+        free: !!f.free, frenzy: !!f.frenzy, disco: !!f.disco, giant: !!f.giant, jackpot: !!f.jackpot,
+        giftMin: clampN(f.giftMin || 0, 0, 1440),
+        rain: Math.floor(clampN(f.rain || 0, 0, 60))
+      } : null
+    };
+  }
+
+  function renderNews() {
+    var box = $('news');
+    box.textContent = '';
+    var now = Date.now(), shown = 0;
+    var list = annDocs.filter(function (a) {
+      return !(a.expires > 0 && a.expires < now) && dismissed.indexOf(a.id) === -1;
+    });
+    list.sort(function (p, q) { return (q.kind === 'abuse') - (p.kind === 'abuse'); });
+    list.slice(0, 3).forEach(function (a) {
+      shown++;
+      var el = document.createElement('div');
+      el.className = 'note' + (a.kind === 'abuse' ? ' abuse' : '');
+      var chip = document.createElement('span');
+      chip.className = 'chip ' + a.kind;
+      chip.textContent = KIND_LABEL[a.kind];
+      var msg = document.createElement('span');
+      msg.className = 'msg';
+      msg.textContent = (a.kind === 'abuse' && a.title ? a.title + ': ' : '') + a.text;
+      var when = document.createElement('span');
+      when.className = 'when';
+      if (a.kind === 'abuse' && a.expires > 0) { when.dataset.exp = String(a.expires); when.textContent = countdown(a.expires); }
+      else when.textContent = ago(a.at);
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'dismiss';
+      x.textContent = 'Dismiss';
+      x.setAttribute('aria-label', 'Dismiss this announcement');
+      x.addEventListener('click', function () {
+        dismissed.push(a.id);
+        dismissed = dismissed.slice(-60);
+        lsSet('levain-dismissed', dismissed);
+        renderNews();
+      });
+      el.appendChild(chip); el.appendChild(msg); el.appendChild(when); el.appendChild(x);
+      box.appendChild(el);
+    });
+    box.hidden = shown === 0;
+  }
+
+  function renderAnnAdmin() {
+    if (!annListEl) return;
+    annListEl.textContent = '';
+    if (!annCanPost) return;
+    if (!annDocs.length) {
+      var none = document.createElement('p');
+      none.className = 'a-note';
+      none.textContent = 'No announcements yet.';
+      annListEl.appendChild(none);
+      return;
+    }
+    annDocs.forEach(function (a) {
+      var row = document.createElement('div');
+      row.className = 'a-ann';
+      var t = document.createElement('span');
+      t.className = 't';
+      var main = document.createElement('div');
+      main.textContent = (a.kind === 'abuse' && a.title ? a.title + ': ' : '') + a.text;
+      var meta = document.createElement('div');
+      meta.className = 'm';
+      var expired = a.expires > 0 && a.expires < Date.now();
+      meta.textContent = KIND_LABEL[a.kind] + ' · ' + ago(a.at) + (a.golden ? ' · golden loaf' : '') + (expired ? ' · expired' : '');
+      t.appendChild(main); t.appendChild(meta);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'a-btn';
+      del.textContent = 'Delete';
+      del.addEventListener('click', function () {
+        annDb.collection('announcements').doc(a.id).delete().then(null, function () { toast('Could not delete that one'); });
+      });
+      row.appendChild(t); row.appendChild(del);
+      annListEl.appendChild(row);
+    });
+  }
+
+  function onAnn(snap) {
+    annDocs = snap.docs.map(parseAnn);
+    snap.docChanges().forEach(function (ch) {
+      if (ch.type !== 'added') return;
+      var a = parseAnn(ch.doc);
+      if (seenAnn.indexOf(a.id) !== -1) return;
+      seenAnn.push(a.id);
+      seenAnn = seenAnn.slice(-100);
+      lsSet('levain-seen-ann', seenAnn);
+      var age = Date.now() - a.at;
+      if (age > 300000 || (a.expires > 0 && a.expires < Date.now())) return;
+      if (a.kind === 'abuse') {
+        toast('ADMIN ABUSE: ' + (a.title || a.text));
+        if (age < 120000) runOneShots(a);
+        return;
+      }
+      toast(KIND_LABEL[a.kind] + ': ' + a.text);
+      if (a.golden && age < 120000) makeGolden();
+    });
+    recomputeGlobal();
+    renderNews();
+    renderAnnAdmin();
+  }
+
+  function buildAnnAdmin() {
+    var b = aSection('Announcements', true);
+    var sections = $('a-sections');
+    sections.insertBefore(b.parentNode, sections.firstChild);
+    annStatusEl = document.createElement('p');
+    annStatusEl.className = 'a-note';
+    annStatusEl.textContent = 'Connecting…';
+    b.appendChild(annStatusEl);
+
+    annComposer = document.createElement('div');
+    annComposer.className = 'a-body';
+    annComposer.hidden = true;
+    b.appendChild(annComposer);
+
+    var ta = document.createElement('textarea');
+    ta.className = 'a-in';
+    ta.rows = 3;
+    ta.maxLength = 280;
+    ta.setAttribute('aria-label', 'Announcement message');
+    ta.placeholder = 'Type a message for every player (280 characters)';
+    annComposer.appendChild(ta);
+
+    var kind = 'message', expiry = 864e5, golden = false;
+    aNote(annComposer, 'Tag shown next to it');
+    var r = aRow(annComposer);
+    aChoice(r, [['Message', 'message'], ['News', 'info'], ['Event', 'event'], ['Heads up', 'warning']], function () { return kind; }, function (v) { kind = v; });
+    aNote(annComposer, 'Disappears after');
+    r = aRow(annComposer);
+    aChoice(r, [['1 hour', 36e5], ['1 day', 864e5], ['1 week', 6048e5], ['Never', 0]], function () { return expiry; }, function (v) { expiry = v; });
+    r = aRow(annComposer);
+    aToggle(r, 'Drop a golden loaf for everyone', function () { return golden; }, function (v) { golden = v; });
+    r = aRow(annComposer);
+    aBtn(r, 'Send message', function () {
+      var text = ta.value.trim();
+      if (!text) { toast('Write a message first'); return; }
+      if (!annDb || !annCanPost) { toast('Posting is not available in this view'); return; }
+      var now = Date.now();
+      annDb.collection('announcements').add({
+        text: text.slice(0, 280), kind: kind, at: now, expires: expiry ? now + expiry : 0, golden: golden
+      }).then(function () {
+        ta.value = '';
+        toast('Message sent to everyone');
+      }, function (e) {
+        toast('Could not post (' + ((e && e.code) || 'error') + ')');
+      });
+    });
+    var clear = aBtn(r, 'Clear all', function (btn) {
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Click again to delete all';
+        setTimeout(function () { btn.dataset.armed = ''; btn.textContent = 'Clear all'; }, 4000);
+        return;
+      }
+      btn.dataset.armed = '';
+      btn.textContent = 'Clear all';
+      annDocs.forEach(function (a) { annDb.collection('announcements').doc(a.id).delete().then(null, function () {}); });
+    });
+    clear.setAttribute('aria-label', 'Delete every announcement');
+
+    annListEl = document.createElement('div');
+    annComposer.appendChild(annListEl);
+  }
+
+  function initAnnouncements() {
+    var c = null;
+    try { c = window.claude; } catch (e) {}
+    if (!c || !c.use) { annStatusEl.textContent = 'Announcements are not available in this view.'; return; }
+    Promise.all([c.use('db'), c.use('user')]).then(function (res) {
+      annDb = res[0];
+      var user = res[1];
+      if (!annDb) {
+        annStatusEl.textContent = 'Announcements are not available in this view. Open the shared link while signed in.';
+        return null;
+      }
+      return (user ? user.canEdit() : Promise.resolve(false)).then(function (ok) {
+        annCanPost = !!ok;
+        annComposer.hidden = !annCanPost;
+        annStatusEl.textContent = annCanPost
+          ? 'Posts reach everyone who has the game open. Players need access through the Share menu.'
+          : 'Only editors can post. You can still read announcements.';
+        annDb.collection('announcements').orderBy('at', 'desc').limit(20).onSnapshot(onAnn, function () {
+          annStatusEl.textContent = 'Announcements are unavailable right now.';
+        });
+      });
+    }).catch(function () {
+      if (annStatusEl) annStatusEl.textContent = 'Announcements are unavailable right now.';
+    });
+  }
+
+  /* ---------- Admin abuse events ---------- */
+  function countdown(exp) {
+    var s = Math.max(0, Math.ceil((exp - Date.now()) / 1000));
+    return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' left';
+  }
+
+  // Active events change the rules for everyone until they run out.
+  function recomputeGlobal() {
+    var now = Date.now();
+    var g = { speed: 1, click: 1, free: false, frenzy: false, disco: false, giant: false };
+    annDocs.forEach(function (a) {
+      if (a.kind !== 'abuse' || !a.fx || a.expires <= now || a.at > now + 60000) return;
+      g.speed *= a.fx.speed;
+      g.click *= a.fx.click;
+      if (a.fx.free) g.free = true;
+      if (a.fx.frenzy) g.frenzy = true;
+      if (a.fx.disco) g.disco = true;
+      if (a.fx.giant) g.giant = true;
+    });
+    g.speed = Math.min(g.speed, 10000);
+    g.click = Math.min(g.click, 10000);
+    if (JSON.stringify(g) !== JSON.stringify(glob)) { glob = g; applyAdm(); }
+  }
+
+  // Things that happen once per player when an event starts.
+  function runOneShots(a) {
+    var fx = a.fx;
+    if (!fx) return;
+    if (fx.giftMin > 0) {
+      var gift = Math.max(lps() * fx.giftMin * 60, fx.giftMin * 100);
+      earn(gift);
+      toast('Free bread! +' + fmt(gift) + ' loaves');
+    }
+    if (fx.jackpot) {
+      var roll = 1 + Math.floor(Math.random() * 30);
+      var jp = Math.max(lps() * 60 * roll, 500 * roll);
+      earn(jp);
+      toast('Jackpot! +' + fmt(jp) + ' loaves');
+    }
+    if (fx.rain > 0) {
+      for (var i = 0; i < fx.rain; i++) setTimeout(makeGolden, i * Math.max(300, 30000 / fx.rain));
+    }
+  }
+
+  setInterval(function () {
+    recomputeGlobal();
+    var expired = false;
+    document.querySelectorAll('.when[data-exp]').forEach(function (el) {
+      var exp = Number(el.dataset.exp);
+      el.textContent = countdown(exp);
+      if (exp <= Date.now()) expired = true;
+    });
+    if (expired) renderNews();
+  }, 1000);
+
+  var ABUSE_PRESETS = [
+    { name: 'Golden Hour',        min: 5, text: 'Everything you bake is worth 5x for the next 5 minutes.', fx: { speed: 5, click: 5 } },
+    { name: 'Meteor Shower',      min: 1, text: 'Golden loaves are falling from the sky. Catch them!', fx: { rain: 25 } },
+    { name: 'Free Bread Friday',  min: 2, text: 'A free delivery of loaves for every baker.', fx: { giftMin: 30 } },
+    { name: 'Everything Is Free', min: 2, text: 'The whole price list costs nothing. Buy it all.', fx: { free: true } },
+    { name: 'Disco Bakery',       min: 3, text: 'The ovens are glowing. Production x3, vibes x100.', fx: { speed: 3, disco: true } },
+    { name: 'Giant Loaf Day',     min: 3, text: 'Huge loaves, huge clicks. Every click is worth 10x.', fx: { giant: true, click: 10 } },
+    { name: 'Frenzy For All',     min: 5, text: 'The whole town is in a proofing frenzy.', fx: { frenzy: true } },
+    { name: 'Time Warp',          min: 1, text: 'One free hour of baking, delivered to everyone.', fx: { giftMin: 60 } },
+    { name: 'Mega Jackpot',       min: 1, text: 'Everyone spins the jackpot. Some of you will be very happy.', fx: { jackpot: true } },
+    { name: 'Total Chaos',        min: 3, text: 'Production x10, clicks x10, everything free, frenzy, disco and golden loaves. Hold on.', fx: { speed: 10, click: 10, free: true, frenzy: true, disco: true, giant: true, rain: 30, giftMin: 15 } }
+  ];
+
+  function launchAbuse(title, text, min, fx) {
+    if (!annDb || !annCanPost) { toast('Posting is not available in this view'); return; }
+    var now = Date.now();
+    annDb.collection('announcements').add({
+      kind: 'abuse', title: title.slice(0, 60), text: text.slice(0, 280), at: now, expires: now + min * 60000, fx: fx, golden: false
+    }).then(function () {
+      toast('Launched: ' + title);
+    }, function (e) {
+      toast('Could not launch (' + ((e && e.code) || 'error') + ')');
+    });
+  }
+
+  function buildAbuseAdmin() {
+    var b = aSection('Admin abuse', true);
+    var sections = $('a-sections');
+    sections.insertBefore(b.parentNode, sections.children[1] || null);
+    aNote(b, 'One click starts an event for everyone who has the game open. They get a banner with a countdown.');
+    var r = aRow(b);
+    ABUSE_PRESETS.forEach(function (p) {
+      var btn = aBtn(r, p.name, function () { launchAbuse(p.name, p.text, p.min, p.fx); });
+      btn.title = p.text;
+    });
+
+    aNote(b, 'Build your own');
+    var c = { speed: 1, click: 1, dur: 5, gift: 0, rain: 0, free: false, frenzy: false, disco: false, giant: false, jackpot: false };
+    var titleIn = aInput(aRow(b), 'Event name');
+    titleIn.inputMode = 'text';
+    titleIn.maxLength = 60;
+    var msgIn = aInput(aRow(b), 'Message for players');
+    msgIn.inputMode = 'text';
+    msgIn.maxLength = 280;
+    aNote(b, 'Production');
+    aChoice(aRow(b), [['×1', 1], ['×2', 2], ['×5', 5], ['×10', 10], ['×50', 50], ['×100', 100], ['×1000', 1000]], function () { return c.speed; }, function (v) { c.speed = v; });
+    aNote(b, 'Click power');
+    aChoice(aRow(b), [['×1', 1], ['×2', 2], ['×10', 10], ['×100', 100], ['×1000', 1000]], function () { return c.click; }, function (v) { c.click = v; });
+    aNote(b, 'Lasts');
+    aChoice(aRow(b), [['1 min', 1], ['2 min', 2], ['5 min', 5], ['10 min', 10], ['30 min', 30], ['1 hour', 60]], function () { return c.dur; }, function (v) { c.dur = v; });
+    aNote(b, 'Free loaves for everyone (minutes of baking)');
+    aChoice(aRow(b), [['None', 0], ['10', 10], ['30', 30], ['60', 60], ['240', 240]], function () { return c.gift; }, function (v) { c.gift = v; });
+    aNote(b, 'Golden loaves raining down');
+    aChoice(aRow(b), [['None', 0], ['10', 10], ['25', 25], ['50', 50]], function () { return c.rain; }, function (v) { c.rain = v; });
+    r = aRow(b);
+    aToggle(r, 'Everything free', function () { return c.free; }, function (v) { c.free = v; });
+    aToggle(r, 'Frenzy for all', function () { return c.frenzy; }, function (v) { c.frenzy = v; });
+    aToggle(r, 'Disco', function () { return c.disco; }, function (v) { c.disco = v; });
+    aToggle(r, 'Giant loaf', function () { return c.giant; }, function (v) { c.giant = v; });
+    aToggle(r, 'Jackpot spin', function () { return c.jackpot; }, function (v) { c.jackpot = v; });
+    r = aRow(b);
+    aBtn(r, 'Launch event', function () {
+      var title = titleIn.value.trim() || 'Admin Abuse';
+      var text = msgIn.value.trim() || 'The admin is abusing their powers.';
+      launchAbuse(title, text, c.dur, {
+        speed: c.speed, click: c.click, free: c.free, frenzy: c.frenzy, disco: c.disco, giant: c.giant,
+        jackpot: c.jackpot, giftMin: c.gift, rain: c.rain
+      });
+    });
+    aNote(b, 'To end an event early, delete it from the Announcements list above.');
+  }
+
+  buildAnnAdmin();
+  buildAbuseAdmin();
+  initAnnouncements();
+  setInterval(renderNews, 60000);
+
+  // Opening the panel is left for the curious.
+  function toggleAdmin() {
+    admin.hidden = !admin.hidden;
+    if (!admin.hidden) { syncAll(); updateDebug(); }
+  }
+  $('a-close').addEventListener('click', function () { admin.hidden = true; });
+
+  var taps = [];
+  document.querySelector('h1').addEventListener('click', function () {
+    var n = Date.now();
+    taps.push(n);
+    taps = taps.filter(function (t) { return n - t < 4000; });
+    if (taps.length >= 7) { taps = []; toggleAdmin(); }
+  });
+  var KON = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+  var kpos = 0;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !admin.hidden) { admin.hidden = true; return; }
+    var k = (e.key || '').toLowerCase();
+    kpos = (k === KON[kpos]) ? kpos + 1 : (k === KON[0] ? 1 : 0);
+    if (kpos === KON.length) { kpos = 0; toggleAdmin(); }
+  });
+
+  applyAdm();
+  scheduleGolden(true);
+  render();
+  save();
+})();
+</script>
+
+</body>
+</html>
